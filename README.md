@@ -1,4 +1,4 @@
-# PRism – AI-Powered GitHub Code Review App
+# PRism – AI-Powered GitHub PR Review App
 
 PRism is a GitHub App that automates Pull Request (PR) code reviews using Large Language Models (LLMs). It analyzes code changes, identifies potential issues, and publishes actionable feedback directly on GitHub Pull Requests.
 

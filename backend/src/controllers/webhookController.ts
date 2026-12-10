@@ -4,6 +4,8 @@ import { generateInstallationAccessToken } from "../services/githubAuthService.j
 import { orchestrationWorkflow } from "../services/reviewService.js";
 import { claimWebhookDelivery, updateWebhookDeliveryStatus } from "../repositories/webhookRepository.js";
 import { publishFailureNotification } from "../services/githubNotificationService.js";
+import { getInstallationById } from "../repositories/githubInstallationRepository.js";
+import { insertRepo, associateUserWithRepo, removeUserRepoAssociation, findInternalRepoIdByGithubId } from "../repositories/repositoryRepository.js";
 
 export async function handleGithubWebhook(req: Request, res: Response){
     const rawBody = (req as Request & { rawBody?: Buffer }).rawBody;
@@ -51,8 +53,63 @@ export async function handleGithubWebhook(req: Request, res: Response){
     }
 
     const eventType = req.get('X-Github-Event');
-    if(eventType !== 'pull_request'){
+    if(eventType !== 'pull_request' && eventType !== 'installation_repositories'){
         res.status(200).send(`${eventType} Event was ignored`);
+        return;
+    }
+    const deliveryId = req.get("X-GitHub-Delivery");
+    if(!deliveryId){
+        res.status(400).end();
+        return;
+    }
+    if(eventType === 'installation_repositories'){
+        try{
+            const isClaimed = await claimWebhookDelivery(deliveryId, eventType);
+            if (!isClaimed) {
+                res.status(200).end();
+                return;
+            }
+            const installation_id = req.body.installation?.id;
+            if (!Number.isSafeInteger(installation_id) || installation_id <= 0) {
+                throw new Error("Invalid installation ID");
+            }
+            const installation = await getInstallationById(String(installation_id));
+            if(!installation){
+                throw new Error("GitHub App installation not found");
+            }
+            const installationAction = req.body.action;
+            if(installationAction !== 'added' && installationAction !== 'removed'){
+                throw new Error("Unsupported installation_repositories action");
+            }
+            if (String(installation.account_id) !== String(req.body.installation?.account?.id)) {
+                throw new Error("Installation account mismatch");
+            }
+            const repositories = installationAction === 'added' ? req.body.repositories_added : req.body.repositories_removed;
+            for(const repo of repositories){
+                if(installationAction === 'added'){
+                    const internalId = await insertRepo(repo.id, installation.account_login, repo.name);
+                    await associateUserWithRepo(installation.user_id, String(internalId));
+                }else{
+                    const internalRepoId = await findInternalRepoIdByGithubId(repo.id);
+                    if(internalRepoId !== null){
+                        await removeUserRepoAssociation(installation.user_id, internalRepoId);
+                    }
+                }
+            }
+
+            await updateWebhookDeliveryStatus(deliveryId, "completed");
+            res.status(200).end();
+        }catch(err){
+            console.error("Installation repositories webhook failed:", err);
+
+            try{
+                await updateWebhookDeliveryStatus(deliveryId, 'failed');
+            }catch(statusError){
+                console.error("Failed to update delivery status:", statusError);
+            }
+            res.status(500).send("Internal Server Error");
+        }
+
         return;
     }
 
@@ -68,7 +125,18 @@ export async function handleGithubWebhook(req: Request, res: Response){
         res.status(400).send('Invalid Reposuitory');
         return;
     }
+    const repoId = req.body.repository.id;
+    if (!Number.isSafeInteger(repoId) || repoId <= 0) {
+        res.status(400).send("Invalid repository ID");
+        return;
+    }
 
+    const repoOwnerId = req.body.repository?.owner?.id;
+
+    if (!Number.isSafeInteger(repoOwnerId) || repoOwnerId <= 0) {
+        res.status(400).send("Invalid repository owner ID");
+        return;
+    }
     const prId = req.body.pull_request?.id;
     const prNumber = req.body.pull_request?.number;
     const headSha = req.body.pull_request?.head?.sha;
@@ -80,11 +148,6 @@ export async function handleGithubWebhook(req: Request, res: Response){
         return;
     }
     const url = `https://api.github.com/repos/${repoOwner}/${repoName}/pulls/${prNumber}`;
-    const deliveryId = req.get("X-GitHub-Delivery");
-    if(!deliveryId){
-        res.status(400).end();
-        return;
-    }
     let accessToken: string | undefined;
     try{
         const isClaimed = await claimWebhookDelivery(deliveryId, eventType);
@@ -93,6 +156,17 @@ export async function handleGithubWebhook(req: Request, res: Response){
             res.status(200).end();
             return;
         }
+        const installation = await getInstallationById(String(installationId));
+        if (!installation) {
+            throw new Error("Unknown GitHub App installation");
+        }
+        if (String(req.body.repository.owner.id) !== String(installation.account_id)) {
+            throw new Error("Repository owner does not match installation account");
+        }
+        
+        const internalRepoId =  await insertRepo(repoId, repoOwner, repoName);
+        await associateUserWithRepo(String(installation.user_id), String(internalRepoId));
+
         accessToken = await generateInstallationAccessToken(installationId);
         await orchestrationWorkflow(url, accessToken);
         console.log("Orchestration completed:", deliveryId);

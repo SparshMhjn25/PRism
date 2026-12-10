@@ -3,7 +3,11 @@ import type {Request, Response} from 'express';
 
 export async function getAllFindingsController(req: Request, res: Response){
     try{
-        const result = await getAllFindings();
+        const userId = req.session.userId;
+        if (!userId) {
+            return res.status(401).json({ error: "Unauthorized" });
+        }
+        const result = await getAllFindings(userId);
         res.json(result);
     }catch(err){
         console.error(err);
@@ -18,8 +22,11 @@ export async function getFindingByIdController(req: Request, res: Response){
         if(!Number.isInteger(id) || id <= 0){
             return res.status(400).json({ error: "Invalid finding ID" });
         }
-
-        const result = await getFindingById(id);
+        const userId = req.session.userId;
+        if (!userId) {
+            return res.status(401).json({ error: "Unauthorized" });
+        }
+        const result = await getFindingById(id, userId);
         if(!result){
             return res.status(404).json({ error: "Finding Not Found" });
         }

@@ -1,12 +1,12 @@
 import pool from "../config/pool.js";
 
-export async function getAllPullRequests(){
-    const { rows } = await pool.query("SELECT * FROM pull_requests;");
+export async function getAllPullRequests(userId: string){
+    const { rows } = await pool.query("SELECT pull_requests.* FROM pull_requests INNER JOIN repositories ON pull_requests.repository_id = repositories.id INNER JOIN user_repositories ON repositories.id = user_repositories.repository_id WHERE user_repositories.user_id = $1;", [userId]);
     return rows;
 }
 
-export async function getPullRequestById(id: number){
-    const { rows } = await pool.query("SELECT * FROM pull_requests WHERE id = $1;", [id]);
+export async function getPullRequestById(id: number, userId: string){
+    const { rows } = await pool.query("SELECT pull_requests.* FROM pull_requests INNER JOIN repositories ON pull_requests.repository_id = repositories.id INNER JOIN user_repositories ON repositories.id = user_repositories.repository_id WHERE pull_requests.id = $1 AND user_repositories.user_id = $2;", [id, userId]);
     return rows[0];
 }
 

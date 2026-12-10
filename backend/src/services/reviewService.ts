@@ -17,7 +17,6 @@ export async function orchestrationWorkflow(url: string, accessToken: string){
     const github_repo_id = metaData.base.repo.id;
     const owner = metaData.base.repo.owner.login;
     const repo_name = metaData.base.repo.name;
-    const default_branch = metaData.base.repo.default_branch;
     
     const github_pr_id = metaData.id;
     const pr_number = metaData.number;
@@ -28,7 +27,7 @@ export async function orchestrationWorkflow(url: string, accessToken: string){
     const target_branch = metaData.base.ref;
     const state = metaData.merged === true ? 'merged' : metaData.state;
     
-    const repo_id = await insertRepo(github_repo_id, owner, repo_name, default_branch);
+    const repo_id = await insertRepo(github_repo_id, owner, repo_name);
     const pr_id = await insertPullRequest(github_pr_id, pr_number, repo_id, pr_title, author_id, author_name, source_branch, target_branch, state);
     
     console.log("Fetched PR diff:");

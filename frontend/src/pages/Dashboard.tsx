@@ -1,42 +1,79 @@
 import WelcomeBanner from "../components/WelcomeBanner";
 import StatCard from "../components/StatCard";
 import {GitPullRequest,CheckCircle,AlertCircle,FolderGit} from "lucide-react";
+import { useState, useEffect } from "react";
+type DashboardStats = {
+    totalReviews: number;
+    completedReviews: number;
+    failedReviews: number;
+    totalRepositories: number;
+};
 
 export default function Dashboard() {
+    const [stats, setStats] = useState<DashboardStats | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    useEffect(()=>{
+        async function fetchStats(){
+            try{
+                const response = await fetch("http://localhost:3000/dashboard/stats", {
+                    credentials: "include"
+                })
+                if(!response.ok){
+                    throw new Error("Failed to fetch dashboard stats");
+                }
+                const data: DashboardStats = await response.json();
+                setStats(data);
+            }catch(err){
+                console.error("Dashboard stats fetch error:", err);
+                setError("Unable to load dashboard statistics");
+            }finally{
+                setLoading(false);
+            }
+        }
+        fetchStats();
+    }, [])
+
     const cards = [
-    {
-        title: "Total Reviews",
-        value: 24,
-        description: "Reviews processed",
-        icon: GitPullRequest,
-        iconBackground: "#EDE9FE",
-        cardBackground: "#DCCBFF"
-    },
-    {
-        title: "Completed",
-        value: 20,
-        description: "Successfully completed reviews",
-        icon: CheckCircle,
-        iconBackground: "#DCFCE7",
-        cardBackground: "#C9EBD6"
-    },
-    {
-        title: "Failed",
-        value: 4,
-        description: "Reviews that encountered errors",
-        icon: AlertCircle,
-        iconBackground: "#FEE2E2",
-        cardBackground: "#F4D0D0"
-    },
-    {
-        title: "Repositories",
-        value: 3,
-        description: "Connected GitHub repositories",
-        icon: FolderGit,
-        iconBackground: "#DBEAFE",
-        cardBackground: "#CADCF5"
-    }
-];
+        {
+            title: "Total Reviews",
+            value: stats?.totalReviews ?? 0,
+            description: "Reviews processed",
+            icon: GitPullRequest,
+            iconBackground: "#EDE9FE",
+            cardBackground: "#DCCBFF"
+        },
+        {
+            title: "Completed",
+            value: stats?.completedReviews ?? 0,
+            description: "Successfully completed reviews",
+            icon: CheckCircle,
+            iconBackground: "#DCFCE7",
+            cardBackground: "#C9EBD6"
+        },
+        {
+            title: "Failed",
+            value: stats?.failedReviews ?? 0,
+            description: "Reviews that encountered errors",
+            icon: AlertCircle,
+            iconBackground: "#FEE2E2",
+            cardBackground: "#F4D0D0"
+        },
+        {
+            title: "Repositories",
+            value: stats?.totalRepositories ?? 0,
+            description: "Connected GitHub repositories",
+            icon: FolderGit,
+            iconBackground: "#DBEAFE",
+            cardBackground: "#CADCF5"
+        }  
+    ];
+
+    if (loading) return <p>Loading dashboard stats...</p>;
+    if (error) return <p>{error}</p>;
+    if (!stats) return <p>No dashboard stats available.</p>;
+
     return (
         <div className="dashboard-content">
             <WelcomeBanner />

@@ -5,7 +5,6 @@ type Repository = {
     github_repo_id: number;
     owner_login: string;
     name: string;
-    default_branch: string;
 }
 
 export default function Repositories(){
@@ -15,7 +14,9 @@ export default function Repositories(){
     useEffect(()=>{
         async function fetchRepos(){
             try{
-                const response = await fetch("http://localhost:3000/repositories");
+                const response = await fetch("http://localhost:3000/repositories", {
+                    credentials: "include"
+                });
                 if(!response.ok){
                     throw new Error("Failed to fetch repositories")
                 }
@@ -44,7 +45,6 @@ export default function Repositories(){
                         <tr>
                             <th>Repository</th>
                             <th>Owner</th>
-                            <th>Default Branch</th>
                             <th>Status</th>
                         </tr>
                     </thead>
@@ -54,7 +54,6 @@ export default function Repositories(){
                             <tr key={repository.id}>
                                 <td>{repository.name}</td>
                                 <td>{repository.owner_login}</td>
-                                <td>{repository.default_branch}</td>
                                 <td>
                                     <span className="status-badge completed">
                                         Connected

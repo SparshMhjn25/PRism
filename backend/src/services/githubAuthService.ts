@@ -1,31 +1,10 @@
-import { readFile } from "node:fs/promises";
-import jwt from "jsonwebtoken";
+import { githubAppJwtService } from "./githubAppJwtService.js";
 
-export async function generateInstallationAccessToken(installationId: number){
-    const private_key_path = process.env.GITHUB_PRIVATE_KEY_PATH;
-    if(!private_key_path){
-        throw new Error('GITHUB_PRIVATE_KEY_PATH is not configured');
-    }
-
-    const appId = Number(process.env.GITHUB_APP_ID);
-    if(!Number.isInteger(appId) || appId <= 0) {
-        throw new Error("GITHUB_APP_ID is invalid");
-    }
-
-    if(!Number.isInteger(installationId) || installationId <= 0) {
+export async function generateInstallationAccessToken(installationId: string){
+    if (!/^[1-9]\d*$/.test(installationId)) {
         throw new Error("Invalid installation ID");
     }
-
-    const pvt_key = await readFile(private_key_path, 'utf8');
-    const currentTime = Date.now(); 
-
-    const claims = {
-        iat: Math.floor(currentTime / 1000),
-        exp: Math.floor(currentTime / 1000) + 9 * 60,
-        iss: appId
-    }
-
-    const jwt_token = jwt.sign(claims, pvt_key, {algorithm: "RS256"});
+    const jwt_token = await githubAppJwtService();
 
     const response = await fetch(
         `https://api.github.com/app/installations/${installationId}/access_tokens`,

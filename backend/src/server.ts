@@ -1,3 +1,5 @@
+import connectPgSimple from "connect-pg-simple";
+import pool from "./config/pool.js";
 import cors from 'cors';
 import session from 'express-session';
 import express from 'express'; 
@@ -8,7 +10,8 @@ import authRouter from './routers/authRouter.js';
 
 const app = express();
 app.use(cors({
-    origin: "http://localhost:5173"
+    origin: "http://localhost:5173",
+    credentials: true
 }));
 const sessionSecret = process.env.SESSION_SECRET;
 
@@ -16,7 +19,16 @@ if (!sessionSecret) {
     throw new Error("SESSION_SECRET is not configured");
 }
 app.set("trust proxy", 1);
-app.use(session({secret: sessionSecret, resave: false, saveUninitialized: false, cookie: { httpOnly: true, secure: true, sameSite: "lax", maxAge: 24*60*60*1000}}));
+
+const PgSession = connectPgSimple(session);
+const sessionStore = new PgSession({
+    pool,
+    tableName: "session",
+    createTableIfMissing: true,
+    pruneSessionInterval: 60 * 15
+});
+
+app.use(session({store: sessionStore,secret: sessionSecret, resave: false, saveUninitialized: false, cookie: { httpOnly: true, secure: false, sameSite: "lax", maxAge: 24*60*60*1000}}));
 type WebhookRequest = Request & {
     rawBody: Buffer;
 }
@@ -32,6 +44,11 @@ app.use('/auth', authRouter);
 app.get("/", (req, res) => {
     res.send("PRism backend is running");
 });
-
+app.get("/auth/test-session", (req, res) => {
+    res.json({
+        authenticated: !!req.session.userId,
+        userId: req.session.userId ?? null
+    });
+});
 
 app.listen(process.env.PORT, ()=> console.log("Server started..."));

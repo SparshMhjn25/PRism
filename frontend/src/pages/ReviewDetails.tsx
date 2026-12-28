@@ -37,7 +37,9 @@ export default function ReviewDetails(){
     useEffect(()=>{
         async function fetchReview(){
             try{
-                const response = await fetch(url);
+                const response = await fetch(url, {
+                    credentials: "include"
+                });
                 if(!response.ok){
                     throw new Error("Failed to fetch review");
                 }

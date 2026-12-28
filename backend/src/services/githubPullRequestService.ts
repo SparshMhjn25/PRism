@@ -49,7 +49,8 @@ export async function publishReview(url: string, accessToken: string, commitSha:
         })
     })
     if(!response.ok){
-        throw new Error(`The request ended with error code ${response.status}`);
+        const errorBody = await response.text();
+        throw new Error(`The request ended with error code ${response.status}: ${errorBody}`);
     }
     const data = await response.json();
     return data;

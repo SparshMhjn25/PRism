@@ -7,6 +7,49 @@ import { publishFailureNotification } from "../services/githubNotificationServic
 import { getInstallationById } from "../repositories/githubInstallationRepository.js";
 import { insertRepo, associateUserWithRepo, removeUserRepoAssociation, findInternalRepoIdByGithubId } from "../repositories/repositoryRepository.js";
 
+async function processPullRequestWebhook(deliveryId: string, installationId: string, repoId: number, repoOwner: string, repoName: string, repoOwnerId: number, prNumber: number){
+    const url = `https://api.github.com/repos/${repoOwner}/${repoName}/pulls/${prNumber}`;
+    let accessToken: string | undefined;
+
+    try{
+        const installation = await getInstallationById(String(installationId));
+        if (!installation) {
+            throw new Error("Unknown GitHub App installation");
+        }
+        if (String(repoOwnerId) !== String(installation.account_id)) {
+            throw new Error("Repository owner does not match installation account");
+        }
+        
+        const userId = installation.user_id;
+        if (!userId || typeof userId !== 'string' || !userId.trim()) {
+            throw new Error("GitHub installation has no associated PRism user");
+        }
+        const internalRepoId =  await insertRepo(repoId, repoOwner, repoName);
+        await associateUserWithRepo(userId, String(internalRepoId));
+
+        accessToken = await generateInstallationAccessToken(installationId);
+        await orchestrationWorkflow(url, accessToken, userId);
+        console.log("Orchestration completed:", deliveryId);
+        await updateWebhookDeliveryStatus(deliveryId, 'completed');
+    }catch(error){
+        console.error(error);
+        try{
+            await updateWebhookDeliveryStatus(deliveryId, 'failed');
+        }catch(err){
+            console.error("Failed to update webhook delivery status:", err);
+        }
+        if(accessToken){
+            try{
+                await publishFailureNotification(url, accessToken, "PRism couldn't complete the automated review due to an internal processing error. Please try again later.");
+            }catch(notificationError){
+                console.error("Failed to publish failure notification:", notificationError);
+            }
+        }else{
+            console.error("Skipping failure notification: GitHub access token unavailable.");
+        }
+    }
+}
+
 export async function handleGithubWebhook(req: Request, res: Response){
     const rawBody = (req as Request & { rawBody?: Buffer }).rawBody;
 
@@ -69,6 +112,7 @@ export async function handleGithubWebhook(req: Request, res: Response){
                 res.status(200).end();
                 return;
             }
+            
             const installation_id = req.body.installation?.id;
             if (!Number.isSafeInteger(installation_id) || installation_id <= 0) {
                 throw new Error("Invalid installation ID");
@@ -76,6 +120,10 @@ export async function handleGithubWebhook(req: Request, res: Response){
             const installation = await getInstallationById(String(installation_id));
             if(!installation){
                 throw new Error("GitHub App installation not found");
+            }
+            const userId = installation.user_id;
+            if (!userId || typeof userId !== 'string' || !userId.trim()) {
+                throw new Error("GitHub installation has no associated PRism user");
             }
             const installationAction = req.body.action;
             if(installationAction !== 'added' && installationAction !== 'removed'){
@@ -88,11 +136,11 @@ export async function handleGithubWebhook(req: Request, res: Response){
             for(const repo of repositories){
                 if(installationAction === 'added'){
                     const internalId = await insertRepo(repo.id, installation.account_login, repo.name);
-                    await associateUserWithRepo(installation.user_id, String(internalId));
+                    await associateUserWithRepo(userId, String(internalId));
                 }else{
                     const internalRepoId = await findInternalRepoIdByGithubId(repo.id);
                     if(internalRepoId !== null){
-                        await removeUserRepoAssociation(installation.user_id, internalRepoId);
+                        await removeUserRepoAssociation(userId, internalRepoId);
                     }
                 }
             }
@@ -142,36 +190,19 @@ export async function handleGithubWebhook(req: Request, res: Response){
     const headSha = req.body.pull_request?.head?.sha;
     const installationId = req.body.installation?.id;
 
-    
     if((!Number.isInteger(prId) || prId <= 0) || (!Number.isInteger(prNumber) || prNumber <= 0) || (!headSha || typeof headSha !== 'string') || (!Number.isInteger(installationId) || installationId <= 0)){
         res.status(400).send('Invalid webhook payload');
         return;
     }
-    const url = `https://api.github.com/repos/${repoOwner}/${repoName}/pulls/${prNumber}`;
-    let accessToken: string | undefined;
+
     try{
         const isClaimed = await claimWebhookDelivery(deliveryId, eventType);
         console.log("Webhook claimed:", deliveryId, isClaimed);
         if(!isClaimed){
-            res.status(200).end();
-            return;
+            return res.status(200).end();
         }
-        const installation = await getInstallationById(String(installationId));
-        if (!installation) {
-            throw new Error("Unknown GitHub App installation");
-        }
-        if (String(req.body.repository.owner.id) !== String(installation.account_id)) {
-            throw new Error("Repository owner does not match installation account");
-        }
-        
-        const internalRepoId =  await insertRepo(repoId, repoOwner, repoName);
-        await associateUserWithRepo(String(installation.user_id), String(internalRepoId));
-
-        accessToken = await generateInstallationAccessToken(installationId);
-        await orchestrationWorkflow(url, accessToken);
-        console.log("Orchestration completed:", deliveryId);
-        await updateWebhookDeliveryStatus(deliveryId, 'completed');
-        res.status(200).end();
+        void processPullRequestWebhook(deliveryId, String(installationId), repoId, repoOwner, repoName, repoOwnerId, prNumber);
+        res.status(202).end();
     }catch(err){
         console.error("Webhook processing failed:", err);
         try{
@@ -179,15 +210,7 @@ export async function handleGithubWebhook(req: Request, res: Response){
         }catch(err){
             console.error("Failed to update webhook delivery status:", err);
         }
-        if(accessToken){
-            try{
-                await publishFailureNotification(url, accessToken, "PRism couldn't complete the automated review due to an internal processing error. Please try again later.");
-            }catch(notificationError){
-                console.error("Failed to publish failure notification:", notificationError);
-            }
-        }else{
-            console.error("Skipping failure notification: GitHub access token unavailable.");
-        }
+        
         res.status(500).send('Internal Server Error');
     }
 }

@@ -1,9 +1,9 @@
 import express from "express";
-const authRouter = express.Router();
 import { requireAuth } from "../middleware/requireAuth.js";
 import { getCurrentUser, logoutController, authController, githubCallbackController } from "../controllers/authController.js";
 import { githubAppSetupController } from "../controllers/githubAppSetupController.js";
 
+const authRouter = express.Router();
 authRouter.get('/github', authController);
 authRouter.get('/github/callback', githubCallbackController);
 authRouter.get("/protected", requireAuth, (req, res) => {

@@ -13,7 +13,7 @@ export default function Dashboard() {
     const [stats, setStats] = useState<DashboardStats | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-
+    const [isConfig, setIsConfig] = useState<boolean | null>(null);
     useEffect(()=>{
         async function fetchStats(){
             try{
@@ -33,6 +33,29 @@ export default function Dashboard() {
             }
         }
         fetchStats();
+
+        async function fetchConfig(){
+            try{
+                const response = await fetch('/ai-config', {
+                    method: 'GET',
+                    credentials: 'include'
+                }); 
+                if (response.status === 404) {
+                    setIsConfig(false);
+                    return;
+                }
+                if(!response.ok){
+                    throw new Error("Failed to fetch the LLM configuration");
+                }
+                const data = await response.json();
+                if(data.provider && data.modelId){
+                   setIsConfig(true); 
+                }
+            }catch(error){
+                console.error("AI configuration fetch error:", error);
+            }
+        }
+        fetchConfig();
     }, [])
 
     const cards = [
@@ -84,6 +107,26 @@ export default function Dashboard() {
                     ))
                 }
             </div>
+            
+            {isConfig === false && (
+                 <div className="ai-config-notice">
+                    <div className="ai-config-notice-icon">
+                        <AlertCircle size={22} />
+                    </div>
+
+                    <div className="ai-config-notice-content">
+                        <h3>AI Configuration Required</h3>
+                        <p>
+                            You haven't configured an AI provider yet. Connect your API key
+                            and select a model to start reviewing pull requests.
+                        </p>
+                    </div>
+
+                    <a href="/settings" className="ai-config-notice-link">
+                        Configure AI <span>→</span>
+                    </a>
+                </div>
+            )}
         </div>
     );
 }

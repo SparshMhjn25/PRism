@@ -7,6 +7,7 @@ import router from './routers/index.js';
 import type { Request, Response } from 'express';
 import webhookRouter from './routers/webhookRouter.js';
 import authRouter from './routers/authRouter.js';
+import aiConfigRouter from "./routers/userAIConfigRouter.js";
 
 const app = express();
 app.use(cors({
@@ -41,6 +42,7 @@ app.use(express.json({
 app.use(router);
 app.use('/webhooks', webhookRouter);
 app.use('/auth', authRouter);
+app.use('/ai-config', aiConfigRouter);
 app.get("/", (req, res) => {
     res.send("PRism backend is running");
 });

@@ -1480,3 +1480,616 @@ header {
         transition: none;
     }
 }
+
+
+.settings-page {
+    padding: 32px;
+    color: #f4f2ff;
+    min-height: 100%;
+}
+
+.settings-header {
+    margin-bottom: 28px;
+}
+
+.settings-header h2 {
+    font-size: 24px;
+    font-weight: 600;
+    margin: 0 0 8px;
+}
+
+.settings-header p {
+    color: #a6a0bb;
+    font-size: 14px;
+    margin: 0;
+}
+
+.settings-card {
+    max-width: 650px;
+    padding: 28px;
+    background: #191627;
+    border: 1px solid #302944;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-bottom: 22px;
+}
+
+.form-group label {
+    color: #e9e5f5;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.form-control {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    background: #100e1a;
+    color: #f4f2ff;
+    border: 1px solid #39324c;
+    border-radius: 7px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-control:focus {
+    border-color: #8950ed;
+    box-shadow: 0 0 0 3px rgba(137, 80, 237, 0.15);
+}
+
+.form-control option {
+    background: #191627;
+    color: #f4f2ff;
+}
+
+.form-control::placeholder {
+    color: #777187;
+}
+
+.helper-text {
+    color: #a69bbd;
+    font-size: 12px;
+    margin: 0;
+    line-height: 1.5;
+}
+
+.secondary-button,
+.primary-button {
+    padding: 11px 18px;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, opacity 0.2s;
+}
+
+.secondary-button {
+    background: #29213b;
+    border: 1px solid #574078;
+    color: #d9c5ff;
+}
+
+.secondary-button:hover:not(:disabled) {
+    background: #38294f;
+}
+
+.primary-button {
+    background: #7138d1;
+    border: 1px solid #8248e8;
+    color: white;
+}
+
+.primary-button:hover:not(:disabled) {
+    background: #8248e8;
+}
+
+.secondary-button:disabled,
+.primary-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Delete Configuration — Dark Mode */
+.danger-button {
+    padding: 11px 18px;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    background: rgba(220, 75, 55, 0.13);
+    border: 1px solid rgba(239, 100, 75, 0.4);
+    color: #ff927e;
+    transition: all 0.2s ease;
+}
+
+.danger-button:hover:not(:disabled) {
+    background: rgba(220, 75, 55, 0.24);
+    border-color: rgba(239, 100, 75, 0.7);
+}
+
+.danger-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.model-group {
+    margin-top: 24px;
+}
+
+/* =================================
+   Custom Model Dropdown
+================================= */
+
+.model-dropdown {
+    position: relative;
+    width: 100%;
+}
+
+.model-dropdown-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    background: #100e1a;
+    color: #f4f2ff;
+    border: 1px solid #39324c;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.model-dropdown-trigger:hover,
+.model-dropdown-trigger[aria-expanded="true"] {
+    border-color: #8950ed;
+}
+
+.model-dropdown-trigger:focus-visible {
+    outline: none;
+    border-color: #8950ed;
+    box-shadow: 0 0 0 3px rgba(137, 80, 237, 0.15);
+}
+
+.dropdown-arrow {
+    font-size: 10px;
+    color: #a69bbd;
+}
+
+.model-dropdown-options {
+    position: absolute;
+    top: calc(100% + 7px);
+    left: 0;
+    width: 100%;
+    max-height: 260px;
+    overflow-y: auto;
+    background: #191627;
+    border: 1px solid #39324c;
+    border-radius: 9px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    z-index: 100;
+    animation: dropdownAppear 0.18s ease-out;
+}
+
+.model-option {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border: none;
+    background: transparent;
+    color: #f4f2ff;
+    font-family: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.model-option:hover {
+    background: rgba(139, 92, 246, 0.14);
+}
+
+.model-option.selected {
+    background: rgba(139, 92, 246, 0.2);
+}
+
+.recommended-badge {
+    flex-shrink: 0;
+    padding: 4px 9px;
+    border-radius: 20px;
+    background: rgba(34, 197, 94, 0.15);
+    color: #62d99a;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+}
+
+.settings-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 26px;
+    padding-top: 20px;
+    border-top: 1px solid #302944;
+}
+
+.success-message {
+    color: #62d99a;
+    font-size: 13px;
+    margin: 18px 0 0;
+}
+
+.error-message {
+    color: #ff777f;
+    font-size: 13px;
+    margin: 18px 0 0;
+}
+
+@media (max-width: 600px) {
+    .settings-page {
+        padding: 20px 14px;
+    }
+
+    .settings-card {
+        padding: 20px;
+    }
+}
+
+
+/* =================================
+   PRism Settings - Light Theme
+================================= */
+
+[data-theme="light"] .settings-page {
+    color: #1e293b;
+}
+
+[data-theme="light"] .settings-header h2 {
+    color: #111827;
+}
+
+[data-theme="light"] .settings-header p {
+    color: #64748b;
+}
+
+[data-theme="light"] .settings-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    border-radius: 14px;
+}
+
+[data-theme="light"] .form-group label {
+    color: #334155;
+}
+
+[data-theme="light"] .form-control {
+    background: #f8fafc;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+}
+
+[data-theme="light"] .form-control:focus {
+    border-color: #7c3aed;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12);
+}
+
+[data-theme="light"] .form-control::placeholder {
+    color: #94a3b8;
+}
+
+[data-theme="light"] .form-control option {
+    background: #ffffff;
+    color: #1e293b;
+}
+
+[data-theme="light"] .helper-text {
+    color: #64748b;
+}
+
+[data-theme="light"] .secondary-button {
+    background: #ffffff;
+    color: #6d28d9;
+    border: 1px solid #c4b5fd;
+    border-radius: 8px;
+}
+
+[data-theme="light"] .secondary-button:hover:not(:disabled) {
+    background: #f5f3ff;
+    border-color: #8b5cf6;
+}
+
+[data-theme="light"] .primary-button {
+    background: #6d28d9;
+    color: #ffffff;
+    border: 1px solid #6d28d9;
+    border-radius: 8px;
+}
+
+[data-theme="light"] .primary-button:hover:not(:disabled) {
+    background: #5b21b6;
+}
+
+[data-theme="light"] .primary-button:disabled,
+[data-theme="light"] .secondary-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Delete Configuration — Light Mode */
+[data-theme="light"] .danger-button {
+    background: #fff0ed;
+    color: #b83225;
+    border: 1px solid #f1b8ae;
+    border-radius: 8px;
+}
+
+[data-theme="light"] .danger-button:hover:not(:disabled) {
+    background: #ffe2dc;
+    border-color: #df887b;
+}
+
+[data-theme="light"] .danger-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+[data-theme="light"] .settings-actions {
+    border-top: 1px solid #e2e8f0;
+}
+
+[data-theme="light"] .success-message {
+    color: #15803d;
+}
+
+[data-theme="light"] .error-message {
+    color: #dc2626;
+}
+
+/* Settings page background */
+[data-theme="light"] .settings-page {
+    background: #f8fafc;
+}
+
+/* Model dropdown */
+[data-theme="light"] select.form-control {
+    color-scheme: light;
+}
+
+/* Custom Model Dropdown — Light Theme */
+
+[data-theme="light"] .model-dropdown-trigger {
+    background: #f8fafc;
+    color: #1e293b;
+    border-color: #cbd5e1;
+    border-radius: 8px;
+}
+
+[data-theme="light"] .model-dropdown-trigger:hover,
+[data-theme="light"] .model-dropdown-trigger[aria-expanded="true"] {
+    border-color: #7c3aed;
+}
+
+[data-theme="light"] .dropdown-arrow {
+    color: #64748b;
+}
+
+[data-theme="light"] .model-dropdown-options {
+    background: #ffffff;
+    border-color: #e2e8f0;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+}
+
+[data-theme="light"] .model-option {
+    color: #1e293b;
+}
+
+[data-theme="light"] .model-option:hover {
+    background: #f5f3ff;
+}
+
+[data-theme="light"] .model-option.selected {
+    background: #ede9fe;
+}
+
+[data-theme="light"] .recommended-badge {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+/* Smooth theme transitions */
+.settings-page,
+.settings-card,
+.form-control,
+.model-dropdown-trigger,
+.model-dropdown-options,
+.primary-button,
+.secondary-button,
+.danger-button {
+    transition: background-color 0.2s ease,
+                color 0.2s ease,
+                border-color 0.2s ease;
+}
+
+/* NVIDIA Experimental Notice — Dark Mode */
+.nvidia-notice {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px solid rgba(255, 166, 77, 0.3);
+    border-radius: 12px;
+    background: linear-gradient(
+        135deg,
+        rgba(255, 145, 55, 0.18),
+        rgba(255, 190, 100, 0.07)
+    );
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 4px 18px rgba(255, 145, 55, 0.08);
+    color: #ffd4a3;
+}
+
+.nvidia-notice strong {
+    display: block;
+    margin-bottom: 7px;
+    color: #ffad5c;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.nvidia-notice p {
+    margin: 0;
+    color: #e8c9a8;
+    font-size: 0.85rem;
+    line-height: 1.6;
+}
+
+.nvidia-notice code {
+    color: #ffbd78;
+    background: rgba(255, 166, 77, 0.12);
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-size: 0.82rem;
+}
+
+/* Light Mode */
+[data-theme="light"] .nvidia-notice {
+    background: linear-gradient(
+        135deg,
+        #fff5e9,
+        #ffecd9
+    );
+    border: 1px solid #f2c99f;
+    box-shadow: 0 3px 12px rgba(180, 105, 35, 0.06);
+    color: #70431f;
+}
+
+[data-theme="light"] .nvidia-notice strong {
+    color: #a95716;
+}
+
+[data-theme="light"] .nvidia-notice p {
+    color: #795638;
+}
+
+[data-theme="light"] .nvidia-notice code {
+    color: #a95716;
+    background: #ffe2c2;
+}
+
+/* AI Configuration Notice */
+.ai-config-notice {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 22px;
+    margin-top: 24px;
+    border: 1px solid #49366f;
+    border-radius: 12px;
+    background: #211a32;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.ai-config-notice-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: #382754;
+    color: #c4a5ff;
+}
+
+.ai-config-notice-content {
+    flex: 1;
+}
+
+.ai-config-notice-content h3 {
+    margin: 0 0 5px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #eee5ff;
+}
+
+.ai-config-notice-content p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #b9accd;
+}
+
+.ai-config-notice-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+    padding: 9px 14px;
+    border-radius: 8px;
+    background: #8052cc;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.2s ease;
+}
+
+.ai-config-notice-link:hover {
+    background: #986ce0;
+}
+
+/* Light Mode */
+[data-theme="light"] .ai-config-notice {
+    background: #fff8e9;
+    border-color: #f0dfb8;
+}
+
+[data-theme="light"] .ai-config-notice-icon {
+    background: #ffedc7;
+    color: #a66b22;
+}
+
+[data-theme="light"] .ai-config-notice-content h3 {
+    color: #67451f;
+}
+
+[data-theme="light"] .ai-config-notice-content p {
+    color: #856b4b;
+}
+
+[data-theme="light"] .ai-config-notice-link {
+    background: #b87932;
+    color: #fff;
+}
+
+[data-theme="light"] .ai-config-notice-link:hover {
+    background: #9e6125;
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+    .ai-config-notice {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .ai-config-notice-link {
+        margin-left: 58px;
+    }
+}

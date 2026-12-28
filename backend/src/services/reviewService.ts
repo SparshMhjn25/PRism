@@ -1,6 +1,6 @@
 import { fetchPullRequestDiff, fetchMetaData, publishReview } from "./githubPullRequestService.js";
 import { insertReview, updateReviewStatus, updateReviewSummary } from "../repositories/reviewRepository.js";
-import { llmRequest, modelName } from "./llmService.js";
+import { llmRequest } from "./llmService.js";
 import { insertRepo } from "../repositories/repositoryRepository.js";
 import { insertPullRequest } from "../repositories/pullRequestRepository.js";
 import { insertFinding } from "../repositories/findingRepository.js";
@@ -8,11 +8,17 @@ import pool from "../config/pool.js";
 import type { ReviewResult } from "../types/finding.js";
 import type { PoolClient } from "pg";
 import { githubReviewService } from "./githubReviewService.js";
+import { getDecryptedUserAIConfigService } from "./userAIConfigService.js";
 
-export async function orchestrationWorkflow(url: string, accessToken: string){
+export async function orchestrationWorkflow(url: string, accessToken: string, userId: string){
+    if (!userId || !userId.trim()) {
+        throw new Error("Invalid user ID");
+    }
+
+    const aiConfig = await getDecryptedUserAIConfigService(userId);
+
     const metaData = await fetchMetaData(url, accessToken);
     const diff = await fetchPullRequestDiff(url, accessToken);
-    
     
     const github_repo_id = metaData.base.repo.id;
     const owner = metaData.base.repo.owner.login;
@@ -30,13 +36,11 @@ export async function orchestrationWorkflow(url: string, accessToken: string){
     const repo_id = await insertRepo(github_repo_id, owner, repo_name);
     const pr_id = await insertPullRequest(github_pr_id, pr_number, repo_id, pr_title, author_id, author_name, source_branch, target_branch, state);
     
-    console.log("Fetched PR diff:");
-    console.log(diff);
     
-    const review_id = await insertReview(pr_id, metaData.head.sha, 'pending', null, modelName);
+    const review_id = await insertReview(pr_id, metaData.head.sha, 'pending', null, aiConfig.modelId);
     let llmResult: ReviewResult;
     try{
-        llmResult = await llmRequest(diff);
+        llmResult = await llmRequest(diff, aiConfig);
         await updateReviewSummary(review_id, llmResult.summary);
     }catch(err){
         await updateReviewStatus(review_id, 'failed');
@@ -67,15 +71,20 @@ export async function orchestrationWorkflow(url: string, accessToken: string){
         }
     }
 
-    await updateReviewStatus(review_id, "completed");
-
-    const comments = githubReviewService(llmResult.findings);
-
-    await publishReview(
-        `${url}/reviews`,
-        accessToken,
-        metaData.head.sha,
-        llmResult.summary,
-        comments
-    )
+    
+    const comments = githubReviewService(llmResult.findings, diff);
+    
+    try{
+        await publishReview(
+            `${url}/reviews`,
+            accessToken,
+            metaData.head.sha,
+            llmResult.summary,
+            comments
+        )
+        await updateReviewStatus(review_id, "completed");
+    }catch(err){
+        await updateReviewStatus(review_id, "failed");
+        throw err;
+    }
 }
